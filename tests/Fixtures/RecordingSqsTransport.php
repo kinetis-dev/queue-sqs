@@ -14,13 +14,13 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * Amazon SQS speaks AWS JSON 1.0, so every request names its operation
  * in an X-Amz-Target header ("AmazonSQS.SendMessage") rather than in the
- * URL — which makes the recorded list an exact account of what a backend
+ * URL, which makes the recorded list an exact account of what a backend
  * asked SQS to do, including operations no assertion thought to look
  * for.
  *
  * An operation's response can be a list rather than one body, consumed
- * one entry per call with the last entry answering every call after it
- * — which is what lets a test hand out a distinct delivery per receive.
+ * one entry per call with the last entry answering every call after it,
+ * which is what lets a test hand out a distinct delivery per receive.
  *
  * An entry can also be a factory for a MockResponse rather than a body,
  * which is how a test scripts an SQS error status or a transport failure.
@@ -38,7 +38,7 @@ final class RecordingSqsTransport
 
     /**
      * The decoded request body of every recorded call, index-aligned
-     * with $operations — SQS speaks AWS JSON 1.0, so a request's own
+     * with $operations. SQS speaks AWS JSON 1.0, so a request's own
      * parameters are readable here rather than only its operation name.
      *
      * @var list<array<string, mixed>>

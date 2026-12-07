@@ -20,7 +20,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Builds an AsyncAws\Sqs\SqsClient with
  * Kinetis\RevoltHttpClient\AmpHttpClientFactory::create() injected as its
- * transport instead of the default blocking one — the identical pattern
+ * transport instead of the default blocking one, the identical pattern
  * Kinetis\StorageS3\S3FilesystemFactory already establishes for its own
  * client. Credentials are not read from Kinetis\Config: AsyncAws resolves
  * them from AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY, the shared
@@ -29,19 +29,19 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * would only compete with it.
  *
  * The chain that resolution runs through is built here rather than left
- * to AsyncAws's own default — see credentialProvider(). One transport
+ * to AsyncAws's own default; see credentialProvider(). One transport
  * serves the client and every provider in that chain, so the timeout
  * below bounds a credential lookup as well as an SQS call.
  *
- * $connection selects a named connection via Config::scopedKey() — plugged
+ * $connection selects a named connection via Config::scopedKey(), plugged
  * into kinetis/queue's QueueFactory dispatch when QUEUE_CONNECTION=sqs,
  * never resolved automatically by type.
  */
 final class SqsClientFactory
 {
     /**
-     * Seconds. Applied to each SQS request on its own — idle and total
-     * transfer alike — not as one deadline across a pop() that issues
+     * Seconds. Applied to each SQS request on its own (idle and total
+     * transfer alike), not as one deadline across a pop() that issues
      * several. Any positive value is accepted; the value a deployment
      * needs sits above the longest long poll it issues, which is
      * SqsQueue's five-second slice or whatever a pop() deadline caps that
@@ -166,7 +166,7 @@ final class SqsClientFactory
      * reaches the network is handed $transport.
      * ChainProvider::createDefaultChain() builds ConfigurationProvider
      * with no client, and that provider is the one that calls STS when
-     * AWS_ROLE_ARN is set — with no client it constructs a blocking
+     * AWS_ROLE_ARN is set. With no client it constructs a blocking
      * Symfony transport and assumes the role on the worker thread, on
      * first resolution and again on every expiry.
      *

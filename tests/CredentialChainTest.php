@@ -25,8 +25,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Two things about credentials: the chain the factory composes, whose
  * invariant is that no provider in it reaches AWS on a transport the
- * factory did not supply — a provider left without one builds a blocking
- * Symfony client and assumes its role on the worker thread — and what
+ * factory did not supply (a provider left without one builds a blocking
+ * Symfony client and assumes its role on the worker thread), and what
  * CredentialChain itself holds between calls. Reflection is what can see
  * the first: the providers expose no accessor, and making one call
  * resolve would need real AWS environment state.

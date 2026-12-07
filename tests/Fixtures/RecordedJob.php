@@ -7,7 +7,7 @@ namespace Kinetis\QueueSqs\Tests\Fixtures;
 use Kinetis\Queue\Job;
 
 /**
- * A named, no-argument job — push()/pop() need a real class string to
+ * A named, no-argument job: push()/pop() need a real class string to
  * serialize and reconstruct, which an anonymous class cannot supply.
  */
 final class RecordedJob implements Job

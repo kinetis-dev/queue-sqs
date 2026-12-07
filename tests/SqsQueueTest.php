@@ -31,20 +31,20 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 use Throwable;
 
 /**
- * Queue-name validation and this backend's declared capabilities —
+ * Queue-name validation and this backend's declared capabilities.
  * SqsQueue's own backend-specific correctness (a real GetQueueUrl round
  * trip, priority cycling, a real delay) is never unit-tested against a
  * fake, matching this package's established "swap the storage, not the
  * whole system, and don't fake what a real backend has to prove"
- * discipline — real-backend verification lives in tests-integration/
+ * discipline; real-backend verification lives in tests-integration/
  * against LocalStack instead. The name checks here are pure PHP
  * validation that throws before resolveQueueUrl() ever calls the client,
  * so a real queue has nothing to prove that a fast unit test can't
  * already prove faster.
  *
- * SqsClientFactory::fromConfig() never makes a network call — confirmed
+ * SqsClientFactory::fromConfig() never makes a network call (confirmed
  * by SqsClientFactoryTest's own existing tests, which already construct
- * a real SqsClient with just a region and no reachable AWS endpoint — so
+ * a real SqsClient with just a region and no reachable AWS endpoint), so
  * an SqsClient built this way is safe to construct and pass to SqsQueue
  * here with no real queue required.
  *
@@ -54,7 +54,7 @@ use Throwable;
  * written; whether it ever asks SQS to purge a queue is answered by
  * driving its whole public surface against a recording transport (see
  * RecordingSqsTransport) and reading back the operations that reached
- * the wire — behavior a caller could observe, rather than a scan of
+ * the wire: behavior a caller could observe, rather than a scan of
  * this package's own source.
  */
 final class SqsQueueTest extends TestCase
@@ -110,7 +110,7 @@ final class SqsQueueTest extends TestCase
 
     /**
      * push()'s own $delaySeconds > 900 check comes strictly after the
-     * shared floor check both here prove — this confirms the shared
+     * shared floor check both here prove. This confirms the shared
      * check runs first rather than being bypassed by SQS's own
      * independent upper bound.
      */
@@ -137,7 +137,7 @@ final class SqsQueueTest extends TestCase
 
     /**
      * buildQueuedJob() is where a corrupted SQS message attribute's
-     * malformed value is actually caught — proven directly with hand-built
+     * malformed value is actually caught, proven directly with hand-built
      * strings (no real SQS round trip needed, since this method was
      * extracted specifically to make that possible), so the wiring
      * between it and QueueContract::storedInt() is exercised
@@ -216,7 +216,7 @@ final class SqsQueueTest extends TestCase
 
     /**
      * A JSON *list* args value ("args": ["value"], no object keys) is a
-     * real, distinct malformed shape from "not an array at all" above —
+     * real, distinct malformed shape from "not an array at all" above;
      * is_array() alone would have accepted it. Confirming it throws
      * MalformedQueuedJobDataException here, from buildQueuedJob() itself
      * (the exact function receiveFrom() wraps in
@@ -261,7 +261,7 @@ final class SqsQueueTest extends TestCase
     /**
      * ApproximateReceiveCount is explicitly requested on every
      * ReceiveMessage call as this backend's own required attempt
-     * counter — its genuine absence from the response is a malformed
+     * counter; its genuine absence from the response is a malformed
      * message, not evidence of a first attempt. A prior version of this
      * code defaulted a missing count to "1" (silently treating a
      * corrupted or non-conformant response as an ordinary first
@@ -305,7 +305,7 @@ final class SqsQueueTest extends TestCase
     /**
      * The generic command holds a QueueInterface and decides from the
      * capability alone, so an operator pointed at SQS is told which
-     * backend cannot clear before a single request leaves the process —
+     * backend cannot clear before a single request leaves the process:
      * the transport recorded nothing, and --force would not change that.
      */
     public function test_the_clear_command_refuses_this_backend_before_any_sqs_request(): void
@@ -332,8 +332,8 @@ final class SqsQueueTest extends TestCase
     }
 
     /**
-     * Every operation this backend performs, recorded off the wire —
-     * push, size, pop, and each of the three settlements — with
+     * Every operation this backend performs, recorded off the wire:
+     * push, size, pop, and each of the three settlements, with
      * PurgeQueue absent from the result. A backend that added a
      * purge on any of these paths would show it here as an extra
      * recorded operation, which is what an assertion over the whole
@@ -389,11 +389,11 @@ final class SqsQueueTest extends TestCase
      * The four states a queue holds at once, and what each says about
      * emptying it:
      *
-     * - reserved — a worker has it in flight and a settlement still to
+     * - reserved: a worker has it in flight and a settlement still to
      *   make. PurgeQueue deletes it anyway.
-     * - waiting and delayed — the jobs a clear() would be *asked* to
+     * - waiting and delayed: the jobs a clear() would be *asked* to
      *   discard, and the only ones size() counts.
-     * - pushed concurrently — sent while a purge is still running, and
+     * - pushed concurrently: sent while a purge is still running, and
      *   deleted by it for up to 60 seconds after the call returns.
      *
      * So the count this backend can report and the work a purge destroys
@@ -424,7 +424,7 @@ final class SqsQueueTest extends TestCase
         $queue->push(new RecordedJob());
 
         // One waiting plus one delayed. The reserved delivery is another
-        // worker's, and the concurrent push is not counted here either —
+        // worker's, and the concurrent push is not counted here either;
         // ApproximateNumberOfMessages is an estimate, which is the whole
         // reason this number can never stand in for "how many were
         // destroyed".
@@ -470,7 +470,7 @@ final class SqsQueueTest extends TestCase
     }
 
     /**
-     * The long poll can use up the whole deadline on its own —
+     * The long poll can use up the whole deadline on its own:
      * WaitTimeSeconds counts whole seconds, so the shortest wait
      * available is already a full one. Once it comes back empty the
      * deadline is rechecked before anything else, so an expired pop()
@@ -524,7 +524,7 @@ final class SqsQueueTest extends TestCase
      * to one observable is resolving it. These drive the three settling
      * paths against a transport that fails, and read back both the
      * exception the public method raised and the operation that produced
-     * it — a failure the operation swallowed would leave the method
+     * it; a failure the operation swallowed would leave the method
      * returning normally with the request recorded.
      */
     public function test_push_surfaces_a_service_failure_from_the_send(): void
@@ -579,7 +579,7 @@ final class SqsQueueTest extends TestCase
      * What reaches the wire is all this can settle. Whether SQS accepts
      * a given in-range timeout depends on the time left in that
      * message's own 12-hour maximum, which is service state; a refusal
-     * propagates as SQS's own error — see
+     * propagates as SQS's own error; see
      * test_release_surfaces_a_service_failure_from_the_visibility_change().
      */
     #[DataProvider('releaseDelays')]
@@ -595,7 +595,7 @@ final class SqsQueueTest extends TestCase
     }
 
     /**
-     * ChangeMessageVisibility's request field accepts 0 to 43200 — a far
+     * ChangeMessageVisibility's request field accepts 0 to 43200, a far
      * wider limit than SendMessage's 900-second DelaySeconds, and its
      * own. The installed async-aws request object validates neither, so
      * this check is what keeps an over-range value off the wire: nothing
@@ -727,7 +727,7 @@ final class SqsQueueTest extends TestCase
     }
 
     /**
-     * SQS answering with its own error shape under a 5xx status — an
+     * SQS answering with its own error shape under a 5xx status: an
      * internal failure, or a request it refused outright.
      *
      * @return callable(): MockResponse
@@ -850,7 +850,7 @@ final class SqsQueueTest extends TestCase
 
     /**
      * The application's setting, not the remote queue's attribute,
-     * decides how long a delivery this worker takes stays invisible —
+     * decides how long a delivery this worker takes stays invisible,
      * so the window the heartbeat renews is the window the receive
      * asked for.
      */
@@ -877,7 +877,7 @@ final class SqsQueueTest extends TestCase
 
     /**
      * One ChangeMessageVisibility naming this receipt and restoring the
-     * full window — the same request field a delayed release() uses,
+     * full window, the same request field a delayed release() uses,
      * which is exactly why QueueWorker joins an in-flight renewal before
      * it settles anything.
      */

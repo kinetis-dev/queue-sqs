@@ -22,7 +22,7 @@ use Throwable;
 /**
  * SQS provides natively what RedisQueue and SqlQueue each need their own
  * mechanism for: per-message delay (SendMessage's DelaySeconds, capped at
- * 900 seconds — SQS's hard limit, raised against here rather than
+ * 900 seconds, SQS's hard limit, raised against here rather than
  * silently clamped) and at-least-once delivery (a received message stays
  * invisible rather than deleted for its queue's visibility timeout, so
  * ack()/release()/fail() are DeleteMessage and ChangeMessageVisibility
@@ -30,7 +30,7 @@ use Throwable;
  *
  * A delayed release() is that same native invisibility: release()'s
  * $delaySeconds is passed straight through as ChangeMessageVisibility's
- * VisibilityTimeout, whose request field accepts 0 to 43200 seconds — a
+ * VisibilityTimeout, whose request field accepts 0 to 43200 seconds, a
  * wider limit than DelaySeconds, and this backend raises against it
  * separately. Being in range is not the same as being accepted: SQS
  * refuses a timeout longer than the time left in that received
@@ -39,36 +39,36 @@ use Throwable;
  *
  * $attempts comes from SQS's own ApproximateReceiveCount system
  * attribute. AWS documents that count as approximate under rare failure
- * conditions — a disclosed imprecision, not an exact counter.
+ * conditions: a disclosed imprecision, not an exact counter.
  *
  * $maxAttempts has no native equivalent, so it travels as a custom
  * "maxAttempts" message attribute; absent means null, deferring to the
  * processing worker's own default as on every other backend.
  *
  * Queue names resolve to queue URLs via GetQueueUrl, cached for this
- * instance's lifetime — one instance per worker process, so the cache
+ * instance's lifetime: one instance per worker process, so the cache
  * never outlives one. $queueNamePrefix maps "high"/"default" onto
  * "myapp-high"/"myapp-default" so environments sharing an AWS account do
  * not collide. A queue is never auto-created: provisioning is an
  * infrastructure operation, the same stance SqlQueue takes toward its
- * own table. Standard queues only — FIFO queues, which require
+ * own table. Standard queues only; FIFO queues, which require
  * MessageGroupId on every send, are not supported.
  *
  * **Every ReceiveMessage carries an explicit VisibilityTimeout**, the
  * $visibilityTimeoutSeconds this instance was built with, so the window
  * a delivery gets is the application's setting rather than whatever the
- * remote queue attribute happens to be — that attribute is overridden
+ * remote queue attribute happens to be; that attribute is overridden
  * per receive. The same value is what renew() writes: this backend
  * declares Kinetis\Queue\RenewableQueueInterface, and QueueWorker
  * extends a delivery at half the window for as long as its handler
  * runs. AWS caps the field at 43200 seconds and counts a message's own
  * 12-hour maximum from the receive, not from the last renewal, so a job
- * running past that limit is redelivered whatever this backend sends —
+ * running past that limit is redelivered whatever this backend sends,
  * and that refusal propagates as SQS's own error.
  *
  * pop() sweeps every queue with an immediate ReceiveMessage first, then
  * long-polls the highest-priority queue for a bounded slice before
- * sweeping again — see QueueInterface for the contract. WaitTimeSeconds
+ * sweeping again; see QueueInterface for the contract. WaitTimeSeconds
  * maps straight onto that: 0 is a genuine non-blocking receive on SQS,
  * and the maximum long poll is 20 seconds. The injected AmpHttpClient
  * transport suspends the calling Fiber and tolerates being called from
@@ -99,7 +99,7 @@ use Throwable;
  * minute per queue. Deleting only waiting messages cannot be assembled
  * out of ReceiveMessage/DeleteMessage either, since a delayed message is
  * invisible until its delay elapses. Emptying an SQS queue is an
- * infrastructure operation — `aws sqs purge-queue`, or recreating the
+ * infrastructure operation: `aws sqs purge-queue`, or recreating the
  * queue.
  */
 final class SqsQueue implements RenewableQueueInterface
@@ -107,8 +107,8 @@ final class SqsQueue implements RenewableQueueInterface
     private const MAX_DELAY_SECONDS = 900;
 
     /**
-     * The widest VisibilityTimeout SQS's request field accepts — 0 to
-     * 43200 seconds, 12 hours — a different and far wider limit than
+     * The widest VisibilityTimeout SQS's request field accepts (0 to
+     * 43200 seconds, 12 hours), a different and far wider limit than
      * SendMessage's 900-second DelaySeconds, because it re-times an
      * existing message's invisibility rather than scheduling a new
      * delivery. One field and one cap for all three uses this backend
@@ -125,7 +125,7 @@ final class SqsQueue implements RenewableQueueInterface
 
     /**
      * The narrowest window a worker can be given. 1 rather than SQS's
-     * own 0, which means "visible again immediately" — a release, not a
+     * own 0, which means "visible again immediately": a release, not a
      * reservation a worker could hold and renew. It bounds only the
      * reservation window; release() still admits 0.
      */
@@ -144,7 +144,7 @@ final class SqsQueue implements RenewableQueueInterface
 
     /**
      * Amazon SQS's own real cap on the resolved queue name it actually
-     * receives — $queueNamePrefix and a caller-supplied queue name are
+     * receives. $queueNamePrefix and a caller-supplied queue name are
      * each individually validated against QueueContract's own 80-character
      * grammar, but concatenating two individually-valid strings can still
      * exceed this once combined.
@@ -171,7 +171,7 @@ final class SqsQueue implements RenewableQueueInterface
     /**
      * Exposed so SqsQueueFactory can reject a configured value before it
      * builds a client, and so the admitted range cannot drift between
-     * the two call sites — the same reason
+     * the two call sites, the same reason
      * Kinetis\Queue\QueueWorker exposes its own pre-flight checks.
      */
     public static function assertValidVisibilityTimeout(int $seconds): void
@@ -206,7 +206,7 @@ final class SqsQueue implements RenewableQueueInterface
                 'QueueUrl' => $this->resolveQueueUrl($queue),
                 // PRESERVE_ZERO_FRACTION: without it, an integral-valued
                 // float argument (4.0) encodes as "4" and decodes back
-                // as an int — a silent type change JobSerializer's own
+                // as an int, a silent type change JobSerializer's own
                 // portable-value contract promises never happens.
                 'MessageBody' => json_encode($serialized, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
                 'DelaySeconds' => $delaySeconds,
@@ -224,7 +224,7 @@ final class SqsQueue implements RenewableQueueInterface
             $metadata = $telemetry->jobPushMetadata($telemetryToken);
 
             if ($metadata !== []) {
-                // One JSON-encoded attribute, whatever the carrier keys —
+                // One JSON-encoded attribute, whatever the carrier keys:
                 // SQS caps a message at ten attributes, so per-key
                 // attributes would leak that limit into the metadata
                 // contract.
@@ -292,7 +292,7 @@ final class SqsQueue implements RenewableQueueInterface
             // That long poll can consume the rest of the deadline on its
             // own. Rechecking here, rather than only at the top of the
             // next sweep, keeps an expired deadline from reserving a
-            // message the caller has already stopped waiting for — one
+            // message the caller has already stopped waiting for, one
             // that would then sit invisible until its visibility timeout
             // expired.
             if ($deadline !== null && microtime(true) >= $deadline) {
@@ -309,7 +309,7 @@ final class SqsQueue implements RenewableQueueInterface
 
     /**
      * $delaySeconds *is* the new VisibilityTimeout. Nothing is
-     * republished and no delay structure is needed — this is the same
+     * republished and no delay structure is needed: this is the same
      * single request the immediate release already made, carrying the
      * delay the worker asked for. On a call SQS accepts, the new timeout
      * counts from the call, so 0 makes the message visible again at once
@@ -327,7 +327,7 @@ final class SqsQueue implements RenewableQueueInterface
      *   left is service state this process cannot see, so an in-range
      *   delay is a request SQS may still refuse. That refusal propagates
      *   as SQS's own error, like every other settlement failure here,
-     *   with nothing settled — which is why there is no local guess at
+     *   with nothing settled, which is why there is no local guess at
      *   the remaining window.
      */
     #[\Override]
@@ -382,7 +382,7 @@ final class SqsQueue implements RenewableQueueInterface
      * Shared by ack()/fail() (a real QueuedJob's own queue/handle) and
      * the malformed-message settlement path in receiveFrom() (the raw
      * queue/receipt handle a decode failure was caught for, with no
-     * QueuedJob to read them off of) — the same DeleteMessage either way,
+     * QueuedJob to read them off of): the same DeleteMessage either way,
      * just reached from two different starting shapes.
      */
     private function deleteMessage(string $queue, string $receiptHandle): void
@@ -394,7 +394,7 @@ final class SqsQueue implements RenewableQueueInterface
     }
 
     /**
-     * SQS reports message counts as estimates rather than exact figures —
+     * SQS reports message counts as estimates rather than exact figures:
      * `ApproximateNumberOfMessages` plus `ApproximateNumberOfMessagesDelayed`
      * here, so a delayed job counts as outstanding the same way it does on
      * every other backend. Accurate enough to alert on, never a value to

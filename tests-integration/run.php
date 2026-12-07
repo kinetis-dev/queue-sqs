@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 /**
- * Real-backend regression coverage for SqsQueue — push/pop/ack/release/
+ * Real-backend regression coverage for SqsQueue (push/pop/ack/release/
  * fail, attempt counting via SQS's own ApproximateReceiveCount, maxAttempts
  * round-tripping through a message attribute, reservation renewal, and
- * priority-queue fallthrough — against a real LocalStack SQS endpoint. The queue itself
+ * priority-queue fallthrough) against a real LocalStack SQS endpoint. The queue itself
  * is never auto-created by SqsQueue (a deliberate design choice, not a
  * setup race to work around), so this script creates it directly first.
  */
@@ -134,7 +134,7 @@ for ($renewals = 0; $renewals < 2; $renewals++) {
 
 $sinceReceive = microtime(true) - $receivedAt;
 check(
-    "more than one window has passed since the receive — {$sinceReceive}s against 5s",
+    "more than one window has passed since the receive: {$sinceReceive}s against 5s",
     $sinceReceive > 5.0,
 );
 check(
@@ -162,11 +162,11 @@ $queue->ack($remaining);
 // real ReceiveMessage rather than asserted from the algorithm alone.
 //
 // Each queue's URL is resolved (and cached for this SqsQueue instance's
-// lifetime) once, warmed up here before timing anything — this
+// lifetime) once, warmed up here before timing anything. This
 // LocalStack build's own GetQueueUrl/ReceiveMessage calls each carry a
 // real, disclosed ~1 real second of emulation overhead regardless of
 // WaitTimeSeconds, so timing a cold pop() would measure that one-time
-// lookup cost, not the sweep algorithm itself — the same steady-state a
+// lookup cost, not the sweep algorithm itself, the same steady-state a
 // real worker reaches after its first request against any of these
 // queues, not its very first cold moment.
 foreach (['empty-one', 'empty-two', 'empty-three', 'lowest'] as $warmQueue) {
@@ -188,7 +188,7 @@ check(
     // included) across all four probes, while still confirming a job in
     // the last queue doesn't cost anywhere near a full per-queue
     // blocking wait (up to 5s) times three empty queues.
-    "found across four queues in well under 8 real seconds — took {$elapsed}s",
+    "found across four queues in well under 8 real seconds: took {$elapsed}s",
     $elapsed < 8.0,
 );
 $queue->ack($found);

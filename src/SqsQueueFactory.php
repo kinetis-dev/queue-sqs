@@ -8,14 +8,14 @@ use InvalidArgumentException;
 use Kinetis\Config\Config;
 
 /**
- * Builds the SQS queue backend `QUEUE_CONNECTION=sqs` selects — called
+ * Builds the SQS queue backend `QUEUE_CONNECTION=sqs` selects, called
  * by `kinetis/queue`'s own `QueueFactory::fromConfig()`, gated behind a
  * `class_exists()` check so core never depends on this package
  * directly.
  *
  * Returns the concrete `SqsQueue`, the narrowest type this backend
  * declares: it satisfies `Kinetis\Queue\RenewableQueueInterface` and
- * not `Kinetis\Queue\ClearableQueueInterface` — see `SqsQueue`'s own
+ * not `Kinetis\Queue\ClearableQueueInterface`; see `SqsQueue`'s own
  * docblock for why the second one is absent.
  */
 final class SqsQueueFactory
@@ -54,7 +54,7 @@ final class SqsQueueFactory
         $seconds = $config->int($key, self::DEFAULT_VISIBILITY_TIMEOUT_SECONDS);
 
         // Rethrown with the key in front so an operator reading the
-        // failure knows which setting to change — including which
+        // failure knows which setting to change, including which
         // named connection's, since the key is the scoped one.
         try {
             SqsQueue::assertValidVisibilityTimeout($seconds);

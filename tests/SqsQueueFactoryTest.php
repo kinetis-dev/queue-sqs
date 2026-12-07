@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The visibility window is this backend's only new setting, and unlike
  * Redis's and SQL's it is sent on every receive rather than only
- * compared locally — so what the factory reads is what SQS is told.
+ * compared locally, so what the factory reads is what SQS is told.
  *
  * `SqsClientFactory::fromConfig()` makes no network call, so building a
  * queue here needs no reachable AWS endpoint (see SqsClientFactoryTest).

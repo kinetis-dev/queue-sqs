@@ -134,7 +134,7 @@ final class SqsClientFactoryTest extends TestCase
      * The default leaves room for a full five-second long poll, which SQS
      * holds open on purpose and which a shorter idle or total budget would
      * abort as a failure. The check on a configured value is only that it
-     * is positive — how much headroom a deployment needs follows from the
+     * is positive; how much headroom a deployment needs follows from the
      * longest long poll it issues.
      */
     public function test_every_request_gets_the_default_timeout_and_follows_no_redirect(): void
