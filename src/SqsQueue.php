@@ -304,7 +304,7 @@ final class SqsQueue implements RenewableQueueInterface
     #[\Override]
     public function ack(QueuedJob $job): void
     {
-        $this->deleteMessage($job->queue, (string) $job->handle);
+        $this->deleteMessage($job->queue, self::receiptHandle($job));
     }
 
     /**
@@ -344,7 +344,7 @@ final class SqsQueue implements RenewableQueueInterface
 
         $this->client->changeMessageVisibility([
             'QueueUrl' => $this->resolveQueueUrl($job->queue),
-            'ReceiptHandle' => (string) $job->handle,
+            'ReceiptHandle' => self::receiptHandle($job),
             'VisibilityTimeout' => $delaySeconds,
         ])->resolve();
     }
@@ -352,7 +352,13 @@ final class SqsQueue implements RenewableQueueInterface
     #[\Override]
     public function fail(QueuedJob $job): void
     {
-        $this->deleteMessage($job->queue, (string) $job->handle);
+        $this->deleteMessage($job->queue, self::receiptHandle($job));
+    }
+
+    private static function receiptHandle(QueuedJob $job): string
+    {
+        /** @var string */
+        return $job->handle;
     }
 
     #[\Override]
@@ -373,7 +379,7 @@ final class SqsQueue implements RenewableQueueInterface
     {
         $this->client->changeMessageVisibility([
             'QueueUrl' => $this->resolveQueueUrl($job->queue),
-            'ReceiptHandle' => (string) $job->handle,
+            'ReceiptHandle' => self::receiptHandle($job),
             'VisibilityTimeout' => $this->visibilityTimeoutSeconds,
         ])->resolve();
     }
@@ -432,7 +438,7 @@ final class SqsQueue implements RenewableQueueInterface
             return null;
         }
 
-        $message = $messages[0];
+        $message = array_first($messages);
         $messageAttributes = $message->getMessageAttributes();
         $receiptHandle = (string) $message->getReceiptHandle();
 
